@@ -1,0 +1,11 @@
+# Imported from package.json by cj --auto
+build:
+  @pragma from package.json:scripts.build
+  npm run build
+dev:
+  @pragma from package.json:scripts.dev
+  npm run dev
+preview:
+  @pragma from package.json:scripts.preview
+  npm run preview
+

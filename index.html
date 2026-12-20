@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Animated racing lines</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #f6f4ef;
+      color: #202321;
+      font: 16px system-ui, sans-serif;
+    }
+
+    main {
+      max-width: 940px;
+      margin: auto;
+      padding: 32px 20px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(24px, 5vw, 36px);
+    }
+
+    fieldset {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px 20px;
+      margin: 0 0 16px;
+      padding: 12px 16px 16px;
+      border: 1px solid #dedbd4;
+      border-radius: 10px;
+    }
+
+    legend {
+      padding: 0 6px;
+      font-weight: 650;
+    }
+
+    label {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    output {
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      display: block;
+      width: 100%;
+      margin: 6px 0 0;
+      accent-color: #b7301e;
+    }
+
+    #tracks {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    figure {
+      margin: 0;
+      padding: 16px;
+      border: 1px solid #dedbd4;
+      border-radius: 10px;
+      background: #fff;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .source-credit {
+      margin-top: 18px;
+      font-size: 14px;
+    }
+
+    .source-credit a {
+      color: inherit;
+    }
+
+    figcaption {
+      margin-top: 8px;
+      font-weight: 650;
+    }
+
+    .telemetry {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px 12px;
+      margin-top: 6px;
+      font-size: 13px;
+    }
+
+    .speed {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .speed strong {
+      font-size: 20px;
+    }
+
+    .motion-state[data-state="Accelerating"] {
+      color: #21633a;
+    }
+
+    .motion-state[data-state="Braking"] {
+      color: #b7301e;
+    }
+
+    .road-edge,
+    .road,
+    .guide {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .road-edge {
+      stroke: #262925;
+      stroke-width: 42;
+    }
+
+    .road {
+      stroke: #f5f4f0;
+      stroke-width: 38;
+    }
+
+    .increasing-radius .road-edge {
+      stroke-width: 28;
+    }
+
+    .increasing-radius .road {
+      stroke-width: 24;
+    }
+
+    .road-edge,
+    .road {
+      stroke-linecap: butt;
+    }
+
+    .guide {
+      stroke: #d83b26;
+      stroke-opacity: .25;
+      stroke-width: 2;
+    }
+
+    .trace-accelerating {
+      fill: #21864d;
+    }
+
+    .trace-braking {
+      fill: #d83b26;
+    }
+
+    .trace-steady {
+      fill: #68736e;
+    }
+
+    @media (max-width: 490px) {
+      #tracks {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <header>
+      <h1>Animated racing lines</h1>
+    </header>
+    <fieldset>
+      <legend>Playback</legend>
+      <div>
+        <label for="timeline">Timeline <output id="timeline-value" for="timeline">0.00 s</output></label>
+        <input id="timeline" type="range" min="0" max="1" step="any" value="0">
+      </div>
+      <div>
+        <label for="playback-speed">Playback speed <output id="speed-value" for="playback-speed">1×</output></label>
+        <input id="playback-speed" type="range" min="0" max="2" step="0.05" value="1">
+      </div>
+    </fieldset>
+    <section id="tracks" aria-label="Corner diagrams"></section>
+    <footer class="source-credit">
+      Adapted from <a href="https://www.reddit.com/r/coolguides/comments/1yp9nj8/a_cool_guide_showing_ideal_racing_lines_through/">Ideal racing lines through six common corner types</a>, shared by <a href="https://www.reddit.com/user/gclsf/">u/gclsf</a> on <a href="https://www.reddit.com/r/coolguides/">r/coolguides</a>.
+      <div>Made by <a href="https://github.com/jgusta">@jgusta</a></div>
+    </footer>
+  </main>
+  <script>
+    // Each pair contains a road centerline and the car's racing line.
+    const corners = [
+      ["Classic Racing Line",
+        "M65 163 V117 C65 65 107 30 158 30 H247",
+        "M51 161 C53 122 68 91 101 65 C132 41 179 22 246 18"],
+      ["Double Apex",
+        "M47 159 V105 C47 61 85 27 126 27 H178 C226 27 265 61 265 105 V159",
+        "M39 130 C45 78 70 32 122 20 C159 11 201 15 229 45 C255 73 263 119 270 157"],
+      ["Hairpin Bend",
+        "M71 162 V112 C71 67 109 26 159 26 C209 26 247 68 247 112 V162",
+        "M64 131 C64 105 62 83 78 61 C96 34 123 25 150 29 C184 32 211 51 225 79 C237 105 245 135 250 159"],
+      ["Connecting / Linked Curve",
+        "M36 156 H81 C125 156 153 128 153 88 V83 C153 48 182 27 226 27 H280",
+        "M37 167 C106 168 145 143 143 92 C142 51 189 38 279 19"],
+      ["Increasing Radius Curve",
+        "M113 178 L113 150 C113 110 140 68 191 32",
+        "M107 155 C111 122 130 98 151 73 C164 57 179 41 195 23"],
+      ["Decreasing Radius Curve",
+        "M54 163 C47 110 63 58 100 35 C134 13 156 28 174 41 L268 120",
+        "M43 162 C39 114 54 72 87 50 C120 28 141 33.333 174 53 C207 72.667 240 92.333 273 112"]
+    ];
+
+    // Motion is measured in SVG units and seconds.
+    const settings = { acceleration: 85, braking: 145, topSpeed: 145, lateralAcceleration: 135 };
+
+    function buildMotion(path, length) {
+      const { topSpeed, acceleration, braking, lateralAcceleration } = settings;
+      const steps = Math.ceil(length / 2);
+      const spacing = length / steps;
+      const samples = Array.from({ length: steps + 1 }, (_, index) => {
+        const distance = index * spacing;
+        const radius = Math.min(8, length / 2);
+        const center = Math.max(radius, Math.min(length - radius, distance));
+        const before = path.getPointAtLength(center - radius);
+        const point = path.getPointAtLength(center);
+        const after = path.getPointAtLength(center + radius);
+        const first = { x: point.x - before.x, y: point.y - before.y };
+        const second = { x: after.x - point.x, y: after.y - point.y };
+        const turn = Math.abs(Math.atan2(
+          first.x * second.y - first.y * second.x,
+          first.x * second.x + first.y * second.y
+        ));
+        const curvature = turn / radius;
+        const speed = Math.min(topSpeed, Math.sqrt(lateralAcceleration / curvature));
+        return { distance, speed };
+      });
+
+      // Work backward so the car starts braking before it reaches a tight bend.
+      for (let index = steps - 1; index >= 0; index--) {
+        const next = samples[index + 1];
+        const sample = samples[index];
+        sample.speed = Math.min(sample.speed, Math.sqrt(next.speed ** 2 + 2 * braking * 0.75 * spacing));
+      }
+
+      // Enter at the highest speed the braking plan allows, with a grip margin.
+      samples[0].speed *= 0.94;
+      for (let index = 1; index <= steps; index++) {
+        const previous = samples[index - 1];
+        const sample = samples[index];
+        sample.speed = Math.min(sample.speed, Math.sqrt(previous.speed ** 2 + 2 * acceleration * spacing));
+      }
+      return samples;
+    }
+
+    const stepTime = 1 / 120;
+
+    function simulate(path, length, linked = false) {
+      const plan = buildMotion(path, length).map(sample => {
+        const point = path.getPointAtLength(sample.distance);
+        return { ...sample, x: point.x, y: point.y };
+      });
+      const { acceleration, braking, lateralAcceleration } = settings;
+      const first = plan[0];
+      const slowest = plan.reduce((a, b) => b.speed < a.speed ? b : a);
+      if (!linked) first.speed = Math.min(first.speed, slowest.speed * 1.24);
+      const finish = plan.at(-1);
+      const heading = Math.atan2(plan[1].y - first.y, plan[1].x - first.x);
+      const frames = [{ x: first.x, y: first.y, heading, speed: first.speed, state: "Steady" }];
+      let nearest = 0;
+      const cornerSpeed = Math.min(first.speed, slowest.speed * 0.94);
+      const speedLoss = first.speed ** 2 - cornerSpeed ** 2;
+      const brakeEnd = Math.max(speedLoss / braking, Math.min(slowest.distance, Math.max(16, speedLoss / (0.85 * braking))));
+      const peakBraking = brakeEnd > 0 ? speedLoss / brakeEnd : 0;
+      const exitStart = plan.findLast(point => point.speed * 0.94 < Math.min(first.speed, cornerSpeed * 1.12))?.distance ?? brakeEnd;
+      let recoveryThrottle = 0;
+
+      // Integrate the vehicle independently of the target path at a fixed timestep.
+      for (let step = 0; step < 20 / stepTime; step++) {
+        const car = frames.at(-1);
+        const distanceTo = point => Math.hypot(point.x - car.x, point.y - car.y);
+        while (nearest < plan.length - 1 && distanceTo(plan[nearest + 1]) < distanceTo(plan[nearest])) {
+          nearest++;
+        }
+        if (nearest === plan.length - 1 && distanceTo(finish) < 8) break;
+
+        const lookAhead = 6 + car.speed * 0.09;
+        let target = nearest;
+        while (target < plan.length - 1 && plan[target].distance - plan[nearest].distance < lookAhead) {
+          target++;
+        }
+
+        const goal = plan[target];
+        const bearing = Math.atan2(goal.y - car.y, goal.x - car.x) - car.heading;
+        const curve = 2 * Math.sin(bearing) / Math.max(5, distanceTo(goal));
+        // Read the speed plan ahead of the car to leave time to brake.
+        const preview = Math.min(nearest + Math.ceil((4 + car.speed * 0.12) / 2), plan.length - 1);
+        const lineError = distanceTo(plan[nearest]);
+        const desiredSpeed = Math.min(first.speed, plan[preview].speed * 0.94 / (1 + lineError * 0.045));
+        // Reserve grip for steering while accelerating out of the corner.
+        const steeringLoad = Math.min(1, car.speed ** 2 * Math.abs(curve) / lateralAcceleration);
+        const availableThrottle = acceleration * (1 - 0.75 * steeringLoad);
+        let pedal;
+        if (linked) {
+          pedal = Math.max(-braking, Math.min(availableThrottle, (desiredSpeed - car.speed) * 6));
+        } else {
+          const distance = plan[nearest].distance;
+          if (distance < brakeEnd) {
+            // Ramp up to one braking peak, then taper back to zero.
+            const progress = distance / brakeEnd;
+            pedal = -peakBraking * (1 - Math.abs(2 * progress - 1));
+          } else {
+            if (distance >= exitStart) {
+              const exitTarget = Math.max(0, (desiredSpeed - car.speed) * 6);
+              recoveryThrottle = Math.max(recoveryThrottle, Math.min(availableThrottle, exitTarget, recoveryThrottle + acceleration * 2 * stepTime));
+            }
+            pedal = Math.min(recoveryThrottle, Math.max(0, (first.speed - car.speed) / stepTime));
+          }
+        }
+        // Steering and braking share the available tire grip.
+        const requestedSideForce = car.speed ** 2 * curve;
+        const sideGrip = lateralAcceleration * Math.sqrt(1 - 0.65 * (pedal / (pedal < 0 ? braking : acceleration)) ** 2);
+        const sideForce = Math.max(-sideGrip, Math.min(sideGrip, requestedSideForce));
+        const yawRate = sideForce / Math.max(1, car.speed);
+        const speed = Math.max(0, car.speed + pedal * stepTime);
+        const midHeading = car.heading + yawRate * stepTime / 2;
+        const travel = (car.speed + speed) * stepTime / 2;
+        frames.push({
+          x: car.x + Math.cos(midHeading) * travel,
+          y: car.y + Math.sin(midHeading) * travel,
+          heading: car.heading + yawRate * stepTime,
+          speed,
+          pedal,
+          state: pedal > 2 ? "Accelerating" : pedal < -2 ? "Braking" : "Steady"
+        });
+
+        // End the run if the car leaves the diagram.
+        if (car.x < -12 || car.x > 320 || car.y < -6 || car.y > 220) break;
+      }
+      return frames;
+    }
+
+    function withApproach(line) {
+      const [, x, y, controlX, controlY] = line.match(/^M(-?\d+) (-?\d+) C(-?\d+) (-?\d+)/).map(Number);
+      const tangentLength = Math.hypot(controlX - x, controlY - y);
+      const dx = 34 * (controlX - x) / tangentLength;
+      const dy = 34 * (controlY - y) / tangentLength;
+      const approach = `M${(x - dx).toFixed(3)} ${(y - dy).toFixed(3)} C${(x - dx * 2 / 3).toFixed(3)} ${(y - dy * 2 / 3).toFixed(3)} ${(x - dx / 3).toFixed(3)} ${(y - dy / 3).toFixed(3)} ${x} ${y}`;
+      return approach + line.slice(line.indexOf(" C"));
+    }
+
+    const tracks = document.querySelector("#tracks");
+    const paintColors = ["#e5ae25", "#3172bc", "#bc352a", "#268064", "#b65d25", "#774c9e"];
+    const drawings = corners.map(([name, road, line], index) => {
+      const figure = document.createElement("figure");
+      if (name === "Increasing Radius Curve") figure.classList.add("increasing-radius");
+      figure.innerHTML = `
+      <svg viewBox="-12 -6 332 226" aria-hidden="true">
+        <path class="road-edge" d="${road}"/>
+        <path class="road" d="${road}"/>
+        <path class="guide" d="${line}"/>
+        <path class="simulation-line" d="${withApproach(line)}" fill="none" stroke="none"/>
+        <path class="trace-accelerating"/>
+        <path class="trace-braking"/>
+        <path class="trace-steady"/>
+        <g class="car">
+          <path d="M-10 -8h5v16h-5z M5 -8h5v16H5z" fill="#18191b"/>
+          <path d="M-13 -6.5 L-9 -7.5 H8 L12 -6 L14 -4 V4 L12 6 L8 7.5 H-9 L-13 6.5 Z"
+                fill="${paintColors[index]}" stroke="#232323" stroke-width=".75"/>
+          <path d="M-11 -6 H10 M-11 6 H10" stroke="#fff" stroke-opacity=".85" stroke-width=".8"/>
+          <path d="M-7 -3.7 H4 L7 -2.6 V2.6 L4 3.7 H-7 L-8 2.8 V-2.8 Z" fill="#202832"/>
+          <rect x="-5" y="-3.4" width="7.5" height="6.8" rx="1" fill="${paintColors[index]}"/>
+          <text x="-1.3" y="0" text-anchor="middle" dominant-baseline="central"
+                fill="white" stroke="#202124" stroke-width=".65" paint-order="stroke"
+                font-family="system-ui, sans-serif" font-size="5.5" font-weight="900">${[24, 9, 41, 17, 38, 6][index]}</text>
+          <path d="M-12 -7 V7" stroke="#202124" stroke-width="2"/>
+          <path d="M12 -4 V-2 M12 2 V4" stroke="#fff" stroke-width="1"/>
+        </g>
+      </svg>
+      <figcaption>
+        ${name}
+        <div class="telemetry">
+          <span class="speed"><strong></strong> units/s</span>
+          <span class="motion-state"></span>
+        </div>
+      </figcaption>`;
+      tracks.append(figure);
+      const path = figure.querySelector(".simulation-line");
+      const length = path.getTotalLength();
+      return {
+        path,
+        length,
+        motion: simulate(path, length, index === 3),
+        traces: {
+          Accelerating: figure.querySelector(".trace-accelerating"),
+          Braking: figure.querySelector(".trace-braking"),
+          Steady: figure.querySelector(".trace-steady")
+        },
+        car: figure.querySelector(".car"),
+        speedLabel: figure.querySelector(".speed strong"),
+        stateLabel: figure.querySelector(".motion-state")
+      };
+    });
+
+    function trailsAtFrame(motion, frame) {
+      const paths = { Accelerating: "", Braking: "", Steady: "" };
+      if (frame === 0) return paths;
+
+      function appendSection(start, end, state) {
+        const left = [];
+        const right = [];
+        function addEdges({ x, y, heading, speed }) {
+          const halfWidth = 0.5 + 3 * Math.min(1, speed / settings.topSpeed);
+          const dx = -Math.sin(heading) * halfWidth;
+          const dy = Math.cos(heading) * halfWidth;
+          left.push(`${(x + dx).toFixed(2)} ${(y + dy).toFixed(2)}`);
+          right.push(`${(x - dx).toFixed(2)} ${(y - dy).toFixed(2)}`);
+        }
+
+        for (let index = start; index < end; index += 4) addEdges(motion[index]);
+        addEdges(motion[end]);
+        paths[state] += "M" + left.concat(right.reverse()).join(" L") + " Z ";
+      }
+
+      // Each frame records the motion state used to travel from the previous frame.
+      let start = 0;
+      let state = motion[1].state;
+      for (let index = 2; index <= frame; index++) {
+        if (motion[index].state !== state) {
+          appendSection(start, index - 1, state);
+          start = index - 1;
+          state = motion[index].state;
+        }
+      }
+      appendSection(start, frame, state);
+      return paths;
+    }
+
+    function draw(time) {
+      for (const { motion, car, traces, speedLabel, stateLabel } of drawings) {
+        const frame = Math.min(Math.floor(time / stepTime), motion.length - 1);
+        const { x, y, heading, speed, state } = motion[frame];
+        const label = frame === motion.length - 1 ? "Run ended" : state;
+        const roundedSpeed = String(Math.round(speed));
+        if (speedLabel.textContent !== roundedSpeed) speedLabel.textContent = roundedSpeed;
+        if (stateLabel.dataset.state !== label) {
+          stateLabel.dataset.state = label;
+          stateLabel.textContent = label;
+        }
+
+        car.setAttribute("transform", `translate(${x} ${y}) rotate(${heading * 180 / Math.PI})`);
+        for (const [state, path] of Object.entries(trailsAtFrame(motion, frame))) {
+          traces[state].setAttribute("d", path);
+        }
+      }
+    }
+
+    const timeline = document.querySelector("#timeline");
+    const timelineValue = document.querySelector("#timeline-value");
+    const speedControl = document.querySelector("#playback-speed");
+    const speedValue = document.querySelector("#speed-value");
+    const runDuration = Math.max(...drawings.map(({ motion }) => (motion.length - 1) * stepTime));
+    const loopDuration = runDuration + 1;
+    timeline.max = runDuration;
+
+    let elapsed = 0;
+    let previous = null;
+    let frame = null;
+
+    function showTime() {
+      const time = Math.min(elapsed, runDuration);
+      draw(time);
+      timeline.value = time;
+      timelineValue.value = `${time.toFixed(2)} s`;
+      timeline.setAttribute("aria-valuetext", `${time.toFixed(2)} seconds`);
+    }
+
+    function animate(now) {
+      if (previous !== null) {
+        elapsed = (elapsed + (now - previous) / 1000 * speedControl.valueAsNumber) % loopDuration;
+      }
+      previous = now;
+      showTime();
+      frame = requestAnimationFrame(animate);
+    }
+
+    function updatePlayback() {
+      const rate = speedControl.valueAsNumber;
+      speedValue.value = rate === 0 ? "Paused" : `${rate}×`;
+      speedControl.setAttribute("aria-valuetext", rate === 0 ? "Paused" : `${rate} times normal speed`);
+      if (rate === 0 && frame !== null) {
+        cancelAnimationFrame(frame);
+        frame = null;
+        previous = null;
+      }
+      if (rate > 0 && frame === null) frame = requestAnimationFrame(animate);
+    }
+
+    timeline.addEventListener("input", () => {
+      elapsed = timeline.valueAsNumber;
+      speedControl.value = 0;
+      updatePlayback();
+      showTime();
+    });
+    speedControl.addEventListener("input", updatePlayback);
+
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) speedControl.value = 0;
+    showTime();
+    updatePlayback();
+  </script>
+</body>
+
+</html>
