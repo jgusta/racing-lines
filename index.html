@@ -422,6 +422,7 @@
     const mphPerUnitPerSecond = feetPerUnit * 3600 / 5280;
     const paintColors = ["var(--color-paint-yellow)", "var(--color-paint-blue)", "var(--color-paint-red)", "var(--color-paint-green)", "var(--color-paint-orange)", "var(--color-paint-purple)"];
     const blendSteps = 24;
+    const trailColorResponseTime = 0.075;
     const trailColors = Array.from({ length: 2 * blendSteps + 1 }, (_, index) => {
       const level = index - blendSteps;
       const endpoint = level < 0 ? "var(--color-braking)" : "var(--color-accelerating)";
@@ -430,10 +431,16 @@
       return `<path fill="${fallback}" style="fill: color-mix(in oklab, var(--color-steady-trace), ${endpoint} ${intensity}%)"/>`;
     }).join("");
 
-    function trailColorIndex(pedal) {
-      const limit = pedal < 0 ? settings.braking : settings.acceleration;
-      const intensity = Math.max(-1, Math.min(1, pedal / limit));
-      return blendSteps + Math.round(intensity * blendSteps);
+    function buildTrailColorIndices(motion) {
+      const blend = 1 - Math.exp(-stepTime / trailColorResponseTime);
+      let intensity = 0;
+      return motion.map(({ pedal = 0 }, index) => {
+        const limit = pedal < 0 ? settings.braking : settings.acceleration;
+        const target = Math.max(-1, Math.min(1, pedal / limit));
+        // Ease abrupt pedal changes in the trail without altering the simulation.
+        intensity = index === 0 ? target : intensity + (target - intensity) * blend;
+        return blendSteps + Math.round(intensity * blendSteps);
+      });
     }
     const drawings = corners.map(([name, road, line], index) => {
       const figure = document.createElement("figure");
@@ -469,10 +476,12 @@
       tracks.append(figure);
       const path = figure.querySelector(".simulation-line");
       const length = path.getTotalLength();
+      const motion = simulate(path, length, index === 3);
       return {
         path,
         length,
-        motion: simulate(path, length, index === 3),
+        motion,
+        trailColorIndices: buildTrailColorIndices(motion),
         traces: figure.querySelectorAll(".trail path"),
         car: figure.querySelector(".car"),
         speedLabel: figure.querySelector(".speed strong"),
@@ -480,7 +489,7 @@
       };
     });
 
-    function trailsAtFrame(motion, frame) {
+    function trailsAtFrame(motion, trailColorIndices, frame) {
       const paths = Array(2 * blendSteps + 1).fill("");
       if (frame === 0) return paths;
 
@@ -502,9 +511,9 @@
 
       // Each frame records the pedal input used to travel from the previous frame.
       let start = 0;
-      let colorIndex = trailColorIndex(motion[1].pedal);
+      let colorIndex = trailColorIndices[1];
       for (let index = 2; index <= frame; index++) {
-        const nextColorIndex = trailColorIndex(motion[index].pedal);
+        const nextColorIndex = trailColorIndices[index];
         if (nextColorIndex !== colorIndex) {
           appendSection(start, index - 1, colorIndex);
           start = index - 1;
@@ -516,7 +525,7 @@
     }
 
     function draw(time) {
-      for (const { motion, car, traces, speedLabel, stateLabel } of drawings) {
+      for (const { motion, trailColorIndices, car, traces, speedLabel, stateLabel } of drawings) {
         const frame = Math.min(Math.floor(time / stepTime), motion.length - 1);
         const { x, y, heading, speed, state } = motion[frame];
         const label = frame === motion.length - 1 ? "Run ended" : state;
@@ -528,7 +537,7 @@
         }
 
         car.setAttribute("transform", `translate(${x} ${y}) rotate(${heading * 180 / Math.PI})`);
-        trailsAtFrame(motion, frame).forEach((path, index) => {
+        trailsAtFrame(motion, trailColorIndices, frame).forEach((path, index) => {
           const trace = traces[index];
           if (trace.getAttribute("d") !== path) trace.setAttribute("d", path);
         });
