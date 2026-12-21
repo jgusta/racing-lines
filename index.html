@@ -120,6 +120,7 @@
       display: block;
       width: 100%;
       height: auto;
+      overflow: hidden;
     }
 
     .source-credit {
@@ -407,6 +408,30 @@
       return frames.slice(Math.max(0, firstBraking));
     }
 
+    function offscreenExtension(frame, viewBox, direction) {
+      const dx = direction * Math.cos(frame.heading);
+      const dy = direction * Math.sin(frame.heading);
+      const edgeX = viewBox.x + (dx > 0 ? viewBox.width : 0);
+      const edgeY = viewBox.y + (dy > 0 ? viewBox.height : 0);
+      const distanceToEdge = Math.min(
+        dx === 0 ? Infinity : (edgeX - frame.x) / dx,
+        dy === 0 ? Infinity : (edgeY - frame.y) / dy
+      );
+      const distancePerStep = frame.speed * stepTime;
+      if (distancePerStep <= 0) return [];
+      const steps = Math.ceil((Math.max(0, distanceToEdge) + 55) / distancePerStep);
+      return Array.from({ length: steps }, (_, index) => {
+        const distance = (index + 1) * distancePerStep;
+        return {
+          ...frame,
+          x: frame.x + dx * distance,
+          y: frame.y + dy * distance,
+          pedal: 0,
+          state: "Steady"
+        };
+      });
+    }
+
     function withApproach(line) {
       const [, x, y, controlX, controlY] = line.match(/^M(-?\d+) (-?\d+) C(-?\d+) (-?\d+)/).map(Number);
       const tangentLength = Math.hypot(controlX - x, controlY - y);
@@ -476,7 +501,11 @@
       tracks.append(figure);
       const path = figure.querySelector(".simulation-line");
       const length = path.getTotalLength();
-      const motion = simulate(path, length, index === 3);
+      const viewBox = path.ownerSVGElement.viewBox.baseVal;
+      const cornerMotion = simulate(path, length, index === 3);
+      const leadIn = offscreenExtension(cornerMotion[0], viewBox, -1).reverse();
+      const leadOut = offscreenExtension(cornerMotion.at(-1), viewBox, 1);
+      const motion = leadIn.concat(cornerMotion, leadOut);
       return {
         path,
         length,
