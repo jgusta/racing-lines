@@ -4,16 +4,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Animated racing lines</title>
+  <title>Ideal racing lines</title>
   <style>
+    :root {
+      --color-background: #f6f4ef;
+      --color-text: #202321;
+      --color-border: #dedbd4;
+      --color-accent: #b7301e;
+      --color-white: #fff;
+      --color-accelerating: #E4002B;
+      --color-road-edge: #262925;
+      --color-road: #f5f4f0;
+      --color-braking: #007AC2;
+      --color-guide: #d83b26;
+      --color-steady-trace: #FFD659;
+      --color-paint-yellow: #e5ae25;
+      --color-paint-blue: #3172bc;
+      --color-paint-red: #bc352a;
+      --color-paint-green: #268064;
+      --color-paint-orange: #b65d25;
+      --color-paint-purple: #774c9e;
+      --color-car-tires: #18191b;
+      --color-car-outline: #232323;
+      --color-car-cabin: #202832;
+      --color-car-detail: #202124;
+    }
+
     * {
       box-sizing: border-box;
     }
 
     body {
       margin: 0;
-      background: #f6f4ef;
-      color: #202321;
+      background: var(--color-background);
+      color: var(--color-text);
       font: 16px system-ui, sans-serif;
     }
 
@@ -43,7 +67,7 @@
       gap: 12px 20px;
       margin: 0 0 16px;
       padding: 12px 16px 16px;
-      border: 1px solid #dedbd4;
+      border: 1px solid var(--color-border);
       border-radius: 10px;
     }
 
@@ -66,21 +90,21 @@
       display: block;
       width: 100%;
       margin: 6px 0 0;
-      accent-color: #b7301e;
+      accent-color: var(--color-accent);
     }
 
     #tracks {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 14px;
     }
 
     figure {
       margin: 0;
       padding: 16px;
-      border: 1px solid #dedbd4;
+      border: 1px solid var(--color-border);
       border-radius: 10px;
-      background: #fff;
+      background: var(--color-white);
     }
 
     svg {
@@ -90,6 +114,9 @@
     }
 
     .source-credit {
+      text-align: center;
+      margin-left:auto;
+      margin-right:auto;
       margin-top: 18px;
       font-size: 14px;
     }
@@ -122,11 +149,11 @@
     }
 
     .motion-state[data-state="Accelerating"] {
-      color: #21633a;
+      color: var(--color-accelerating);
     }
 
     .motion-state[data-state="Braking"] {
-      color: #b7301e;
+      color: var(--color-braking);
     }
 
     .road-edge,
@@ -138,12 +165,12 @@
     }
 
     .road-edge {
-      stroke: #262925;
+      stroke: var(--color-road-edge);
       stroke-width: 42;
     }
 
     .road {
-      stroke: #f5f4f0;
+      stroke: var(--color-road);
       stroke-width: 38;
     }
 
@@ -161,21 +188,29 @@
     }
 
     .guide {
-      stroke: #d83b26;
+      stroke: var(--color-guide);
       stroke-opacity: .25;
       stroke-width: 2;
     }
 
-    .trace-accelerating {
-      fill: #21864d;
+    .trail-key {
+      font-size: 14px;
     }
 
-    .trace-braking {
-      fill: #d83b26;
+    .trail-key::before {
+      content: "";
+      display: block;
+      height: 4px;
+      margin-bottom: 4px;
+      border-radius: 2px;
+      background: linear-gradient(to right, var(--color-braking), var(--color-steady-trace), var(--color-accelerating));
+      background: linear-gradient(to right in oklab, var(--color-braking), var(--color-steady-trace), var(--color-accelerating));
     }
 
-    .trace-steady {
-      fill: #68736e;
+    @media (max-width: 740px) {
+      #tracks {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
     }
 
     @media (max-width: 490px) {
@@ -189,7 +224,7 @@
 <body>
   <main>
     <header>
-      <h1>Animated racing lines</h1>
+      <h1>Ideal racing lines through six common corner types</h1>
     </header>
     <fieldset>
       <legend>Playback</legend>
@@ -203,9 +238,10 @@
       </div>
     </fieldset>
     <section id="tracks" aria-label="Corner diagrams"></section>
+
     <footer class="source-credit">
-      Adapted from <a href="https://www.reddit.com/r/coolguides/comments/1yp9nj8/a_cool_guide_showing_ideal_racing_lines_through/">Ideal racing lines through six common corner types</a>, shared by <a href="https://www.reddit.com/user/gclsf/">u/gclsf</a> on <a href="https://www.reddit.com/r/coolguides/">r/coolguides</a>.
       <div>Made by <a href="https://github.com/jgusta">@jgusta</a></div>
+      <div>Adapted from <a href="https://www.reddit.com/r/coolguides/comments/1yp9nj8/a_cool_guide_showing_ideal_racing_lines_through/">Ideal racing lines through six common corner types</a> | <a href="https://www.reddit.com/user/gclsf/">u/gclsf</a> | <a href="https://www.reddit.com/r/coolguides/">r/coolguides</a>.</div>
     </footer>
   </main>
   <script>
@@ -232,10 +268,10 @@
     ];
 
     // Motion is measured in SVG units and seconds.
-    const settings = { acceleration: 85, braking: 145, topSpeed: 145, lateralAcceleration: 135 };
+    const settings = { acceleration: 85, braking: 145, lateralAcceleration: 135 };
 
     function buildMotion(path, length) {
-      const { topSpeed, acceleration, braking, lateralAcceleration } = settings;
+      const { acceleration, braking, lateralAcceleration } = settings;
       const steps = Math.ceil(length / 2);
       const spacing = length / steps;
       const samples = Array.from({ length: steps + 1 }, (_, index) => {
@@ -252,7 +288,7 @@
           first.x * second.x + first.y * second.y
         ));
         const curvature = turn / radius;
-        const speed = Math.min(topSpeed, Math.sqrt(lateralAcceleration / curvature));
+        const speed = Math.sqrt(lateralAcceleration / curvature);
         return { distance, speed };
       });
 
@@ -264,7 +300,7 @@
       }
 
       // Enter at the highest speed the braking plan allows, with a grip margin.
-      samples[0].speed *= 0.94;
+      samples[0].speed = Number.isFinite(samples[0].speed) ? samples[0].speed * 0.94 : 0;
       for (let index = 1; index <= steps; index++) {
         const previous = samples[index - 1];
         const sample = samples[index];
@@ -292,8 +328,8 @@
       const speedLoss = first.speed ** 2 - cornerSpeed ** 2;
       const brakeEnd = Math.max(speedLoss / braking, Math.min(slowest.distance, Math.max(16, speedLoss / (0.85 * braking))));
       const peakBraking = brakeEnd > 0 ? speedLoss / brakeEnd : 0;
-      const exitStart = plan.findLast(point => point.speed * 0.94 < Math.min(first.speed, cornerSpeed * 1.12))?.distance ?? brakeEnd;
-      let recoveryThrottle = 0;
+      const recoveryPoint = plan.findLast(point => point.speed * 0.94 < Math.min(first.speed, cornerSpeed * 1.12));
+      const exitStart = Math.min(recoveryPoint?.distance ?? brakeEnd, Math.max(0, length - 16));
 
       // Integrate the vehicle independently of the target path at a fixed timestep.
       for (let step = 0; step < 20 / stepTime; step++) {
@@ -321,21 +357,18 @@
         const steeringLoad = Math.min(1, car.speed ** 2 * Math.abs(curve) / lateralAcceleration);
         const availableThrottle = acceleration * (1 - 0.75 * steeringLoad);
         let pedal;
-        if (linked) {
+        const distance = plan[nearest].distance;
+        if (distance >= exitStart) {
+          // Use all available throttle on exit, not just enough to regain entry speed.
+          pedal = availableThrottle;
+        } else if (linked) {
           pedal = Math.max(-braking, Math.min(availableThrottle, (desiredSpeed - car.speed) * 6));
+        } else if (distance < brakeEnd) {
+          // Ramp up to one braking peak, then taper back to zero.
+          const progress = distance / brakeEnd;
+          pedal = -peakBraking * (1 - Math.abs(2 * progress - 1));
         } else {
-          const distance = plan[nearest].distance;
-          if (distance < brakeEnd) {
-            // Ramp up to one braking peak, then taper back to zero.
-            const progress = distance / brakeEnd;
-            pedal = -peakBraking * (1 - Math.abs(2 * progress - 1));
-          } else {
-            if (distance >= exitStart) {
-              const exitTarget = Math.max(0, (desiredSpeed - car.speed) * 6);
-              recoveryThrottle = Math.max(recoveryThrottle, Math.min(availableThrottle, exitTarget, recoveryThrottle + acceleration * 2 * stepTime));
-            }
-            pedal = Math.min(recoveryThrottle, Math.max(0, (first.speed - car.speed) / stepTime));
-          }
+          pedal = 0;
         }
         // Steering and braking share the available tire grip.
         const requestedSideForce = car.speed ** 2 * curve;
@@ -357,7 +390,12 @@
         // End the run if the car leaves the diagram.
         if (car.x < -12 || car.x > 320 || car.y < -6 || car.y > 220) break;
       }
-      return frames;
+      // Start playback once the initial braking ramp is visibly underway.
+      const brakingStart = frames.findIndex(frame => frame.pedal <= -braking * 0.15);
+      const firstBraking = brakingStart < 0
+        ? frames.findIndex(frame => frame.state === "Braking")
+        : brakingStart;
+      return frames.slice(Math.max(0, firstBraking));
     }
 
     function withApproach(line) {
@@ -370,7 +408,24 @@
     }
 
     const tracks = document.querySelector("#tracks");
-    const paintColors = ["#e5ae25", "#3172bc", "#bc352a", "#268064", "#b65d25", "#774c9e"];
+    // The 27-unit car body represents a 15-foot race car.
+    const feetPerUnit = 15 / 27;
+    const mphPerUnitPerSecond = feetPerUnit * 3600 / 5280;
+    const paintColors = ["var(--color-paint-yellow)", "var(--color-paint-blue)", "var(--color-paint-red)", "var(--color-paint-green)", "var(--color-paint-orange)", "var(--color-paint-purple)"];
+    const blendSteps = 24;
+    const trailColors = Array.from({ length: 2 * blendSteps + 1 }, (_, index) => {
+      const level = index - blendSteps;
+      const endpoint = level < 0 ? "var(--color-braking)" : "var(--color-accelerating)";
+      const intensity = Math.abs(level) / blendSteps * 100;
+      const fallback = intensity < 50 ? "var(--color-steady-trace)" : endpoint;
+      return `<path fill="${fallback}" style="fill: color-mix(in oklab, var(--color-steady-trace), ${endpoint} ${intensity}%)"/>`;
+    }).join("");
+
+    function trailColorIndex(pedal) {
+      const limit = pedal < 0 ? settings.braking : settings.acceleration;
+      const intensity = Math.max(-1, Math.min(1, pedal / limit));
+      return blendSteps + Math.round(intensity * blendSteps);
+    }
     const drawings = corners.map(([name, road, line], index) => {
       const figure = document.createElement("figure");
       if (name === "Increasing Radius Curve") figure.classList.add("increasing-radius");
@@ -380,27 +435,25 @@
         <path class="road" d="${road}"/>
         <path class="guide" d="${line}"/>
         <path class="simulation-line" d="${withApproach(line)}" fill="none" stroke="none"/>
-        <path class="trace-accelerating"/>
-        <path class="trace-braking"/>
-        <path class="trace-steady"/>
+        <g class="trail">${trailColors}</g>
         <g class="car">
-          <path d="M-10 -8h5v16h-5z M5 -8h5v16H5z" fill="#18191b"/>
+          <path d="M-10 -8h5v16h-5z M5 -8h5v16H5z" fill="var(--color-car-tires)"/>
           <path d="M-13 -6.5 L-9 -7.5 H8 L12 -6 L14 -4 V4 L12 6 L8 7.5 H-9 L-13 6.5 Z"
-                fill="${paintColors[index]}" stroke="#232323" stroke-width=".75"/>
-          <path d="M-11 -6 H10 M-11 6 H10" stroke="#fff" stroke-opacity=".85" stroke-width=".8"/>
-          <path d="M-7 -3.7 H4 L7 -2.6 V2.6 L4 3.7 H-7 L-8 2.8 V-2.8 Z" fill="#202832"/>
+                fill="${paintColors[index]}" stroke="var(--color-car-outline)" stroke-width=".75"/>
+          <path d="M-11 -6 H10 M-11 6 H10" stroke="var(--color-white)" stroke-opacity=".85" stroke-width=".8"/>
+          <path d="M-7 -3.7 H4 L7 -2.6 V2.6 L4 3.7 H-7 L-8 2.8 V-2.8 Z" fill="var(--color-car-cabin)"/>
           <rect x="-5" y="-3.4" width="7.5" height="6.8" rx="1" fill="${paintColors[index]}"/>
           <text x="-1.3" y="0" text-anchor="middle" dominant-baseline="central"
-                fill="white" stroke="#202124" stroke-width=".65" paint-order="stroke"
+                fill="var(--color-white)" stroke="var(--color-car-detail)" stroke-width=".65" paint-order="stroke"
                 font-family="system-ui, sans-serif" font-size="5.5" font-weight="900">${[24, 9, 41, 17, 38, 6][index]}</text>
-          <path d="M-12 -7 V7" stroke="#202124" stroke-width="2"/>
-          <path d="M12 -4 V-2 M12 2 V4" stroke="#fff" stroke-width="1"/>
+          <path d="M-12 -7 V7" stroke="var(--color-car-detail)" stroke-width="2"/>
+          <path d="M12 -4 V-2 M12 2 V4" stroke="var(--color-white)" stroke-width="1"/>
         </g>
       </svg>
       <figcaption>
         ${name}
         <div class="telemetry">
-          <span class="speed"><strong></strong> units/s</span>
+          <span class="speed"><strong></strong> mph</span>
           <span class="motion-state"></span>
         </div>
       </figcaption>`;
@@ -411,11 +464,7 @@
         path,
         length,
         motion: simulate(path, length, index === 3),
-        traces: {
-          Accelerating: figure.querySelector(".trace-accelerating"),
-          Braking: figure.querySelector(".trace-braking"),
-          Steady: figure.querySelector(".trace-steady")
-        },
+        traces: figure.querySelectorAll(".trail path"),
         car: figure.querySelector(".car"),
         speedLabel: figure.querySelector(".speed strong"),
         stateLabel: figure.querySelector(".motion-state")
@@ -423,14 +472,14 @@
     });
 
     function trailsAtFrame(motion, frame) {
-      const paths = { Accelerating: "", Braking: "", Steady: "" };
+      const paths = Array(2 * blendSteps + 1).fill("");
       if (frame === 0) return paths;
 
-      function appendSection(start, end, state) {
+      function appendSection(start, end, colorIndex) {
         const left = [];
         const right = [];
         function addEdges({ x, y, heading, speed }) {
-          const halfWidth = 0.5 + 3 * Math.min(1, speed / settings.topSpeed);
+          const halfWidth = 0.5 + 3 * Math.min(1, speed / 145); // Display scale only.
           const dx = -Math.sin(heading) * halfWidth;
           const dy = Math.cos(heading) * halfWidth;
           left.push(`${(x + dx).toFixed(2)} ${(y + dy).toFixed(2)}`);
@@ -439,20 +488,21 @@
 
         for (let index = start; index < end; index += 4) addEdges(motion[index]);
         addEdges(motion[end]);
-        paths[state] += "M" + left.concat(right.reverse()).join(" L") + " Z ";
+        paths[colorIndex] += "M" + left.concat(right.reverse()).join(" L") + " Z ";
       }
 
-      // Each frame records the motion state used to travel from the previous frame.
+      // Each frame records the pedal input used to travel from the previous frame.
       let start = 0;
-      let state = motion[1].state;
+      let colorIndex = trailColorIndex(motion[1].pedal);
       for (let index = 2; index <= frame; index++) {
-        if (motion[index].state !== state) {
-          appendSection(start, index - 1, state);
+        const nextColorIndex = trailColorIndex(motion[index].pedal);
+        if (nextColorIndex !== colorIndex) {
+          appendSection(start, index - 1, colorIndex);
           start = index - 1;
-          state = motion[index].state;
+          colorIndex = nextColorIndex;
         }
       }
-      appendSection(start, frame, state);
+      appendSection(start, frame, colorIndex);
       return paths;
     }
 
@@ -461,7 +511,7 @@
         const frame = Math.min(Math.floor(time / stepTime), motion.length - 1);
         const { x, y, heading, speed, state } = motion[frame];
         const label = frame === motion.length - 1 ? "Run ended" : state;
-        const roundedSpeed = String(Math.round(speed));
+        const roundedSpeed = String(Math.round(speed * mphPerUnitPerSecond));
         if (speedLabel.textContent !== roundedSpeed) speedLabel.textContent = roundedSpeed;
         if (stateLabel.dataset.state !== label) {
           stateLabel.dataset.state = label;
@@ -469,9 +519,10 @@
         }
 
         car.setAttribute("transform", `translate(${x} ${y}) rotate(${heading * 180 / Math.PI})`);
-        for (const [state, path] of Object.entries(trailsAtFrame(motion, frame))) {
-          traces[state].setAttribute("d", path);
-        }
+        trailsAtFrame(motion, frame).forEach((path, index) => {
+          const trace = traces[index];
+          if (trace.getAttribute("d") !== path) trace.setAttribute("d", path);
+        });
       }
     }
 

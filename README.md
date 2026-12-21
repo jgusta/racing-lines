@@ -1,6 +1,6 @@
 # Turns
 
-A single static page built with Vite. Use Node.js 22.12 or newer on the Node 22 release line.
+An animated diagram showing the "ideal" racing lines throough various turns.
 
 ```sh
 npm install
