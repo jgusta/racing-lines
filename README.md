@@ -19,4 +19,4 @@ Create an application from this repository and select the **Nixpacks** build pac
 
 Coolify serves the `dist` output as static files. No Vite process needs to run in production.
 
-For link previews, set the build-time environment variable `VITE_SITE_URL` to your public HTTPS site URL without a trailing slash. Vite uses it for the canonical Open Graph URL and the absolute URL of the preview image.
+Link previews use the production URL `https://racing-lines.eol.lol/`. No build-time environment variable is needed.
